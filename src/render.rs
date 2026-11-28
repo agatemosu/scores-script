@@ -124,6 +124,22 @@ fn format_difference(diff: Option<i32>) -> (String, Rgb<u8>) {
 	}
 }
 
+pub fn accuracy(score: &Replay) -> f64 {
+	let total_hits = score.count_300 as u64
+		+ score.count_100 as u64
+		+ score.count_50 as u64
+		+ score.count_miss as u64;
+
+	if total_hits == 0 {
+		return 0.0;
+	}
+
+	let weighted_hits =
+		score.count_300 as u64 * 300 + score.count_100 as u64 * 100 + score.count_50 as u64 * 50;
+
+	weighted_hits as f64 / (total_hits * 300) as f64 * 100.0
+}
+
 // ─── Card layout ────────────────────────────────────────
 
 fn card_height(entry: &Scores) -> u32 {
@@ -167,9 +183,12 @@ fn draw_card_header(
 }
 
 fn draw_table_header(img: &mut RgbImage, bold: &FontArc, x: u32, y: u32) {
-	draw_text(img, bold, "PLAYER / TYPE", x + PADDING, y, 15.0, MUTED);
-	draw_text(img, bold, "SCORE", x + 340, y, 15.0, MUTED);
-	draw_text(img, bold, "DIFF", x + 500, y, 15.0, MUTED);
+	draw_text(img, bold, "TYPE", x + PADDING, y, 15.0, MUTED);
+	draw_text(img, bold, "SCORE", x + 175, y, 15.0, MUTED);
+	draw_text(img, bold, "ACC", x + 275, y, 15.0, MUTED);
+	draw_text(img, bold, "COMBO", x + 375, y, 15.0, MUTED);
+	draw_text(img, bold, "MISS", x + 475, y, 15.0, MUTED);
+	draw_text(img, bold, "DIFF", x + 550, y, 15.0, MUTED);
 }
 
 fn draw_score_row(
@@ -191,13 +210,22 @@ fn draw_score_row(
 	};
 
 	let label_color = if is_best { YELLOW } else { TEXT };
+
+	let score_text = score.score.to_string();
+	let accuracy_text = format!("{:.2}%", accuracy(score));
+	let max_combo_text = format!("{}x", &score.max_combo.to_string());
+
+	let miss_text = score.count_miss.to_string();
+	let miss_color = if score.count_miss == 0 { GREEN } else { RED };
+
 	let (diff_text, diff_color) = format_difference(diff);
 
 	draw_text(img, font, &label, x + PADDING, y, 18.0, label_color);
-
-	draw_text(img, font, &score.score.to_string(), x + 340, y, 18.0, TEXT);
-
-	draw_text(img, font, &diff_text, x + 500, y, 18.0, diff_color);
+	draw_text(img, font, &score_text, x + 175, y, 18.0, TEXT);
+	draw_text(img, font, &accuracy_text, x + 275, y, 18.0, TEXT);
+	draw_text(img, font, &max_combo_text, x + 375, y, 18.0, TEXT);
+	draw_text(img, font, &miss_text, x + 475, y, 18.0, miss_color);
+	draw_text(img, font, &diff_text, x + 550, y, 18.0, diff_color);
 }
 
 fn draw_card(img: &mut RgbImage, entry: &Scores, font: &FontArc, bold: &FontArc, x: u32, y: u32) {
