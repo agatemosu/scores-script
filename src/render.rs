@@ -216,7 +216,7 @@ fn draw_score_row(
 	let max_combo_text = format!("{}x", &score.max_combo.to_string());
 
 	let miss_text = score.count_miss.to_string();
-	let miss_color = if score.count_miss == 0 { GREEN } else { RED };
+	let miss_color = if score.count_miss == 0 { GREEN } else { TEXT };
 
 	let (diff_text, diff_color) = format_difference(diff);
 
