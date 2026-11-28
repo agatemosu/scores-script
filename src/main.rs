@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use anyhow::Context;
 use osynic_osudb::entity::osu::osudb::OsuDB;
 use osynic_osudb::entity::scores::scoresdb::ScoresDB;
 use rosu::Osu;
@@ -14,15 +15,26 @@ mod data;
 mod render;
 
 #[tokio::main]
-async fn main() {
-	let content = fs::read_to_string("scores-script.toml").await.unwrap();
+async fn main() -> anyhow::Result<()> {
+	let mut args = std::env::args_os();
+	let program = args.next().unwrap_or_default();
 
-	let config: Config = toml::from_str(&content).unwrap();
+	let config_path = match (args.next(), args.next()) {
+		(Some(path), None) => PathBuf::from(path),
+		_ => anyhow::bail!("Usage: {} <config.toml>", PathBuf::from(program).display()),
+	};
 
-	let path = PathBuf::from(&config.general.stable_path);
+	let content = fs::read_to_string(&config_path)
+		.await
+		.with_context(|| format!("Could not read {}", config_path.display()))?;
 
-	let osudb_path = path.join("osu!.db");
-	let scoresdb_path = path.join("scores.db");
+	let config: Config = toml::from_str(&content)
+		.with_context(|| format!("Could not parse {}", config_path.display()))?;
+
+	let stable_path = PathBuf::from(&config.general.stable_path);
+
+	let osudb_path = stable_path.join("osu!.db");
+	let scoresdb_path = stable_path.join("scores.db");
 
 	let osudb = OsuDB::from_file(osudb_path).unwrap();
 	let scoresdb = ScoresDB::from_file(scoresdb_path).unwrap();
@@ -35,4 +47,5 @@ async fn main() {
 	let pool = get_pool(&config.pool, &osudb, &scoresdb, &map_best);
 
 	render_pool(&pool).unwrap();
+	Ok(())
 }
