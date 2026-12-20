@@ -7,7 +7,7 @@ use rosu::Osu;
 use tokio::fs;
 
 use crate::config::Config;
-use crate::data::{get_map_best, get_pool};
+use crate::data::{get_mp_scores, get_pool};
 use crate::render::render_pool;
 
 mod config;
@@ -40,11 +40,11 @@ async fn main() -> anyhow::Result<()> {
 	let scoresdb = ScoresDB::from_file(scoresdb_path).unwrap();
 
 	let rosu = Osu::new(config.general.api_v1_key);
-	let map_best = get_map_best(&rosu, &config.pool.lobbies, config.general.user_id)
+	let mp_scores = get_mp_scores(&rosu, &config.pool.lobbies, config.general.user_id)
 		.await
 		.unwrap();
 
-	let pool = get_pool(&config.pool, &osudb, &scoresdb, &map_best);
+	let pool = get_pool(&config.pool, &osudb, &scoresdb, &mp_scores);
 
 	render_pool(&pool).unwrap();
 	Ok(())

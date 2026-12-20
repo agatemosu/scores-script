@@ -23,7 +23,7 @@ pub struct Scores {
 fn get_map_scores(
 	map: &Beatmap,
 	scoresdb: &ScoresDB,
-	map_best: &HashMap<u32, Vec<GameScore>>,
+	mp_scores: &HashMap<u32, Vec<GameScore>>,
 	pick: &str,
 ) -> Scores {
 	let scores = scoresdb
@@ -39,7 +39,7 @@ fn get_map_scores(
 		pick: pick.to_string(),
 		map: map.clone(),
 		local_scores: scores,
-		mp_scores: map_best.get(&beatmap_id).cloned().unwrap_or_default(),
+		mp_scores: mp_scores.get(&beatmap_id).cloned().unwrap_or_default(),
 	}
 }
 
@@ -47,7 +47,7 @@ pub fn get_pool(
 	pool: &crate::config::Pool,
 	osudb: &OsuDB,
 	scoresdb: &ScoresDB,
-	map_best: &HashMap<u32, Vec<GameScore>>,
+	mp_scores: &HashMap<u32, Vec<GameScore>>,
 ) -> Pool {
 	let scores = pool
 		.maps
@@ -58,7 +58,7 @@ pub fn get_pool(
 				.iter()
 				.find(|map| map.beatmap_id as u32 == id)?;
 
-			Some(get_map_scores(map, scoresdb, map_best, pick))
+			Some(get_map_scores(map, scoresdb, mp_scores, pick))
 		})
 		.collect();
 
@@ -68,7 +68,7 @@ pub fn get_pool(
 	}
 }
 
-pub async fn get_map_best(
+pub async fn get_mp_scores(
 	rosu: &Osu,
 	lobbies: &[u32],
 	user_id: u32,
