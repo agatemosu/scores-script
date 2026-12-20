@@ -8,6 +8,7 @@ use imageproc::{
 };
 use osynic_osudb::entity::scores::field::replay::Replay;
 
+use crate::config::HighlightMode;
 use crate::data::{Pool, Scores};
 
 // ─── Colors ─────────────────────────────────────────────
@@ -96,8 +97,11 @@ fn pick_color(pick: &str) -> Rgb<u8> {
 	}
 }
 
-fn best_score(entry: &Scores) -> Option<u32> {
-	entry.mp_scores.iter().map(|score| score.score).max()
+fn highlight_score(entry: &Scores, mode: HighlightMode) -> Option<u32> {
+	match mode {
+		HighlightMode::Best => entry.mp_scores.iter().map(|score| score.score).max(),
+		HighlightMode::Last => entry.mp_scores.last().map(|score| score.score),
+	}
 }
 
 fn sorted_scores(entry: &Scores) -> Vec<&Replay> {
@@ -106,8 +110,8 @@ fn sorted_scores(entry: &Scores) -> Vec<&Replay> {
 	scores
 }
 
-fn score_difference(score: u32, best: Option<u32>) -> Option<i32> {
-	best.map(|best| score as i32 - best as i32)
+fn score_difference(score: u32, reference: Option<u32>) -> Option<i32> {
+	reference.map(|reference| score as i32 - reference as i32)
 }
 
 fn format_difference(diff: Option<i32>) -> (String, Rgb<u8>) {
@@ -190,21 +194,25 @@ fn draw_score_row(
 	img: &mut RgbImage,
 	score: &Replay,
 	index: usize,
-	best: Option<u32>,
+	highlight: Option<u32>,
+	mode: HighlightMode,
 	font: &FontArc,
 	x: u32,
 	y: u32,
 ) {
-	let diff = score_difference(score.score, best);
-	let is_best = diff == Some(0);
+	let diff = score_difference(score.score, highlight);
+	let is_highlighted = diff == Some(0);
 
-	let label = if is_best {
-		"MP BEST".to_string()
+	let label = if is_highlighted {
+		match mode {
+			HighlightMode::Best => "MP BEST".to_string(),
+			HighlightMode::Last => "MP FINAL".to_string(),
+		}
 	} else {
 		format!("LOCAL #{}", index + 1)
 	};
 
-	let label_color = if is_best { YELLOW } else { TEXT };
+	let label_color = if is_highlighted { YELLOW } else { TEXT };
 
 	let score_text = score.score.to_string();
 	let accuracy_text = format!("{:.2}%", accuracy(score));
@@ -223,7 +231,15 @@ fn draw_score_row(
 	draw_text(img, font, &diff_text, x + 550, y, 18.0, diff_color);
 }
 
-fn draw_card(img: &mut RgbImage, entry: &Scores, font: &FontArc, bold: &FontArc, x: u32, y: u32) {
+fn draw_card(
+	img: &mut RgbImage,
+	entry: &Scores,
+	font: &FontArc,
+	bold: &FontArc,
+	x: u32,
+	y: u32,
+	mode: HighlightMode,
+) {
 	let height = card_height(entry);
 
 	draw_card_header(img, entry, font, bold, x, y, height);
@@ -247,12 +263,12 @@ fn draw_card(img: &mut RgbImage, entry: &Scores, font: &FontArc, bold: &FontArc,
 		return;
 	}
 
-	let best = best_score(entry);
+	let highlight = highlight_score(entry, mode);
 
 	for (index, score) in scores.iter().enumerate() {
 		let row_y = table_y + 28 + index as u32 * ROW_HEIGHT;
 
-		draw_score_row(img, score, index, best, font, x, row_y);
+		draw_score_row(img, score, index, highlight, mode, font, x, row_y);
 	}
 }
 
@@ -325,6 +341,7 @@ fn draw_group(
 	font: &FontArc,
 	bold: &FontArc,
 	y: u32,
+	mode: HighlightMode,
 ) -> u32 {
 	let height = entries
 		.iter()
@@ -336,7 +353,7 @@ fn draw_group(
 
 	for (index, entry) in entries.iter().enumerate() {
 		let x = PADDING + index as u32 * (CARD_WIDTH + GAP);
-		draw_card(img, entry, font, bold, x, y);
+		draw_card(img, entry, font, bold, x, y, mode);
 	}
 
 	height + CARD_GAP
@@ -364,7 +381,15 @@ pub fn render_pool(pool: &Pool) -> Result<()> {
 			continue;
 		}
 
-		y += draw_group(&mut img, mod_name, entries, &font, &bold, y);
+		y += draw_group(
+			&mut img,
+			mod_name,
+			entries,
+			&font,
+			&bold,
+			y,
+			pool.highlight_mode,
+		);
 	}
 
 	let filename = format!("{}.png", pool.name.to_snake_case());

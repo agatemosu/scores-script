@@ -44,7 +44,13 @@ async fn main() -> anyhow::Result<()> {
 		.await
 		.unwrap();
 
-	let pool = get_pool(&config.pool, &osudb, &scoresdb, &mp_scores);
+	let pool = get_pool(
+		&config.pool,
+		config.general.highlight_mode,
+		&osudb,
+		&scoresdb,
+		&mp_scores,
+	);
 
 	render_pool(&pool).unwrap();
 	Ok(())

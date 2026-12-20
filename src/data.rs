@@ -8,8 +8,11 @@ use osynic_osudb::entity::scores::scoresdb::ScoresDB;
 use rosu::Osu;
 use rosu::model::GameScore;
 
+use crate::config::HighlightMode;
+
 pub struct Pool {
 	pub name: String,
+	pub highlight_mode: HighlightMode,
 	pub scores: Vec<Scores>,
 }
 
@@ -45,6 +48,7 @@ fn get_map_scores(
 
 pub fn get_pool(
 	pool: &crate::config::Pool,
+	highlight_mode: HighlightMode,
 	osudb: &OsuDB,
 	scoresdb: &ScoresDB,
 	mp_scores: &HashMap<u32, Vec<GameScore>>,
@@ -64,6 +68,7 @@ pub fn get_pool(
 
 	Pool {
 		name: pool.name.to_string(),
+		highlight_mode,
 		scores,
 	}
 }
