@@ -16,8 +16,8 @@ pub struct Pool {
 pub struct Scores {
 	pub pick: String,
 	pub map: Beatmap,
-	pub scores: Vec<Replay>,
-	pub final_score: Option<Vec<GameScore>>,
+	pub local_scores: Vec<Replay>,
+	pub mp_scores: Vec<GameScore>,
 }
 
 fn get_map_scores(
@@ -38,8 +38,8 @@ fn get_map_scores(
 	Scores {
 		pick: pick.to_string(),
 		map: map.clone(),
-		scores,
-		final_score: map_best.get(&beatmap_id).cloned(),
+		local_scores: scores,
+		mp_scores: map_best.get(&beatmap_id).cloned().unwrap_or_default(),
 	}
 }
 

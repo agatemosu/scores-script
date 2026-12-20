@@ -97,16 +97,11 @@ fn pick_color(pick: &str) -> Rgb<u8> {
 }
 
 fn best_score(entry: &Scores) -> Option<u32> {
-	entry
-		.final_score
-		.as_ref()?
-		.iter()
-		.map(|score| score.score)
-		.max()
+	entry.mp_scores.iter().map(|score| score.score).max()
 }
 
 fn sorted_scores(entry: &Scores) -> Vec<&Replay> {
-	let mut scores: Vec<_> = entry.scores.iter().collect();
+	let mut scores: Vec<_> = entry.local_scores.iter().collect();
 	scores.sort_by_key(|score| std::cmp::Reverse(score.score));
 	scores
 }
@@ -143,7 +138,7 @@ pub fn accuracy(score: &Replay) -> f64 {
 // ─── Card layout ────────────────────────────────────────
 
 fn card_height(entry: &Scores) -> u32 {
-	let rows = entry.scores.len().max(1) as u32;
+	let rows = entry.local_scores.len().max(1) as u32;
 
 	HEADER_HEIGHT + 40 + rows * ROW_HEIGHT + PADDING
 }
